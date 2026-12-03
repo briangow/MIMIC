@@ -257,6 +257,8 @@ INNER JOIN
 LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
+WHERE
+    COALESCE(src.target_domain_id, 'Measurement') = 'Measurement'
 ;
 
 -- -------------------------------------------------------------------
