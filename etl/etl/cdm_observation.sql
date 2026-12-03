@@ -63,9 +63,10 @@ CREATE OR REPLACE TABLE @etl_project.@etl_dataset.observation
 INSERT INTO @etl_project.@etl_dataset.observation
 SELECT
     `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
-        src.trace_id, '|', 
+        src.trace_id, '|',
+        CAST(src.target_concept_id AS STRING), '|',
         COALESCE(src.value_as_string, '')
-    ), 32)                                      AS observation_id,
+    ), 64)                                      AS observation_id,
     per.person_id                               AS person_id,
     src.target_concept_id                       AS observation_concept_id,
     DATE_ADD(CAST(src.start_datetime AS DATE), INTERVAL ds.offset_days DAY) AS observation_date,
@@ -167,8 +168,10 @@ INSERT INTO @etl_project.@etl_dataset.observation
 SELECT
     `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
         src.trace_id, '|', 
-        COALESCE(src.source_code, '')
-    ), 32)                                      AS observation_id,
+        CAST(src.target_concept_id AS STRING), '|',
+        COALESCE(src.source_code, ''), '|',
+        CAST(COALESCE(src.quantity, -1) AS STRING)
+    ), 64)                                      AS observation_id,
     per.person_id                               AS person_id,
     src.target_concept_id                       AS observation_concept_id,
     DATE_ADD(CAST(src.start_datetime AS DATE), INTERVAL ds.offset_days DAY) AS observation_date,
@@ -216,7 +219,11 @@ WHERE
 
 INSERT INTO @etl_project.@etl_dataset.observation
 SELECT
-    `@etl_project.@etl_dataset`.obf_id_str(src.trace_id, 32)    AS observation_id,
+    -- one diagnosis trace can map to several concepts, so the concept is part of the key
+    `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
+        src.trace_id, '|',
+        CAST(COALESCE(src.target_concept_id, 0) AS STRING)
+    ), 64)                                                      AS observation_id,
     per.person_id                                               AS person_id,
     src.target_concept_id                                       AS observation_concept_id, -- to rename fields in *_mapped
     DATE_ADD(CAST(src.start_datetime AS DATE), INTERVAL ds.offset_days DAY) AS observation_date,
