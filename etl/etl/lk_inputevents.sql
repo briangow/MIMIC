@@ -275,7 +275,16 @@ route_concept_dedup AS (
 SELECT
     `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
         src.trace_id, '|',
-        CAST(COALESCE(c.target_concept_id, 0) AS STRING)
+        CAST(COALESCE(c.target_concept_id, 0) AS STRING), '|',
+        COALESCE(src.source_code, ''), '|',
+        CAST(CASE
+            WHEN src.end_datetime < src.start_datetime THEN src.start_datetime
+            ELSE src.end_datetime
+        END AS STRING), '|',
+        CAST(COALESCE(src.rate, -1) AS STRING), '|',
+        COALESCE(src.statusdescription, ''), '|',
+        CAST(COALESCE(src.amount, -1) AS STRING), '|',
+        COALESCE(src.ordercategoryname, '')
     ), 64)                                                    AS inputevent_id,
     src.subject_id                                            AS subject_id,
     src.hadm_id                                               AS hadm_id,

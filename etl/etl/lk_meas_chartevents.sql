@@ -423,7 +423,10 @@ WITH lk_chartevents_item_concept AS (
     ) = 1
 )
 SELECT
-    `@etl_project.@etl_dataset`.obf_id_str(src.trace_id, 64)  AS measurement_id,
+    -- trace_id omits itemid and value, so several events share it at one charttime
+    `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
+        src.trace_id, '|', src.source_code, '|', COALESCE(src.value, '')
+    ), 64)                                                    AS measurement_id,
     src.subject_id                                            AS subject_id,
     src.hadm_id                                               AS hadm_id,
     src.stay_id                                               AS stay_id,
