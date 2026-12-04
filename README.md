@@ -35,19 +35,7 @@ The project implements an ETL conversion of MIMIC IV PhysioNet dataset to OMOP C
 ### How to run the conversion ###
 
 ######To run ETL end-to-end:######
-* load the latest standard OMOP vocabularies from http://athena.ohdsi.org if needed
-* set the project variables in conf/\*.etlconf
-    * set `@voc_project` and `@voc_dataset` to the dataset where unified `voc_*` materialized views will be created
-    * set `@athena_project` / `@athena_dataset` and any needed `@custom_delta_project_*` / `@custom_delta_dataset_*` variables for the source datasets that will hold the uploaded raw vocabulary tables
-* configure vocabulary source folders in `vocabulary_refresh/vocabulary_refresh.conf`
-    * set `athena_vocab_dir`, `athena_project`, and `athena_dataset` for the Athena upload target
-    * leave `athena_vocab_dir` empty to skip Athena loading
-    * set one or more `custom_delta_vocab_dir_*` entries plus matching `custom_delta_project_*` / `custom_delta_dataset_*` entries for custom delta vocabulary folders to load
-* create each BigQuery dataset before running the vocabulary workflows
-    * create the unified view dataset named by `@voc_project.@voc_dataset`
-    * create the Athena raw upload dataset if `@athena_dataset` will be used
-    * create each configured custom delta raw upload dataset such as `@custom_delta_dataset_1`, `@custom_delta_dataset_2`, etc.
-    * the uploader does not create datasets automatically; it only loads tables into datasets that already exist
+* follow vocabulary_refresh/README to upload Athena and custom vocabularies to BigQuery
 * run script "wf_read" to load waveform sample data if needed
 * run workflow commands below in the given sequence 
     * in the workflow commands <env> is the "environment" name, which equals "dev" for the demo dataset and "full" for the full set
