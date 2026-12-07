@@ -104,10 +104,12 @@ FROM
         COUNT(*)                    AS row_count
     FROM 
         `@etl_project`.@etl_dataset.src_services src
-    INNER JOIN 
-        `@etl_project`.@etl_dataset.cdm_visit_occurrence vis 
-        ON  vis.visit_source_value = 
-            CONCAT(CAST(src.subject_id AS STRING), '|', COALESCE(CAST(src.hadm_id AS STRING), 'None'))
+    INNER JOIN
+        `@etl_project`.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+    INNER JOIN
+        `@etl_project`.@etl_dataset.cdm_visit_occurrence vis
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 ) src
 LEFT JOIN
 (

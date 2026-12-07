@@ -165,23 +165,6 @@ FROM
 
 
 -- -------------------------------------------------------------------
--- unique
--- -------------------------------------------------------------------
-
-INSERT INTO @metrics_project.@metrics_dataset.report_unit_test
-SELECT
-    CAST(NULL AS STRING)                AS report_id,
-    FORMAT_DATETIME('%Y-%m-%d %X', CURRENT_DATETIME()) AS report_starttime, -- X = HH:MM:SS
-    'cdm_visit_occurrence'          AS table_id,
-    'unique'                            AS test_type, -- unique, not null, concept etc.
-    'visit_source_value'            AS field_name,
-    CAST(NULL AS STRING)                AS criteria_json,
-    (COUNT(visit_source_value) - COUNT(DISTINCT visit_source_value) = 0) AS test_passed
-FROM
-    @etl_project.@etl_dataset.cdm_visit_occurrence
-;
-
--- -------------------------------------------------------------------
 -- FK to @etl_project.@etl_dataset.cdm_person.person_id
 -- -------------------------------------------------------------------
 

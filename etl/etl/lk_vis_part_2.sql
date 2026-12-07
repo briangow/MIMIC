@@ -141,7 +141,7 @@ SELECT
     src.admission_type                                          AS admission_type, -- current location
     src.admission_location                                      AS admission_location, -- to hospital
     src.discharge_location                                      AS discharge_location, -- from hospital
-    CAST(src.hadm_id AS STRING)                                 AS source_value,
+    src.admission_type                                          AS source_value,
     -- 
     src.unit_id                                                 AS unit_id,
     src.load_table_id                                           AS load_table_id,
@@ -160,7 +160,7 @@ SELECT
     src.admission_type                                          AS admission_type, -- current location
     src.admission_location                                      AS admission_location, -- to hospital
     src.discharge_location                                      AS discharge_location, -- from hospital
-    CAST(NULL AS STRING)                                        AS source_value,
+    src.admission_type                                          AS source_value,
     -- 
     src.unit_id                                                 AS unit_id,
     src.load_table_id                                           AS load_table_id,
