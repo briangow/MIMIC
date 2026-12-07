@@ -83,6 +83,7 @@ SELECT DISTINCT
     src.hadm_id                                 AS hadm_id,
     cr.start_datetime                           AS start_datetime,
     src.spec_itemid                             AS spec_itemid, -- d_micro.itemid, type of specimen taken
+    src.spec_type_desc                          AS spec_type_desc,
     src.test_itemid                             AS test_itemid, -- d_micro.itemid, test taken from the specimen
     src.org_itemid                              AS org_itemid, -- d_micro.itemid, organism which has grown
     cr.trace_id_spec                            AS trace_id_spec, -- to link org and spec in fact_relationship
@@ -108,6 +109,7 @@ SELECT DISTINCT
     src.hadm_id                                 AS hadm_id,
     src.start_datetime                          AS start_datetime,
     src.spec_itemid                             AS spec_itemid, -- d_micro.itemid, type of specimen taken
+    src.spec_type_desc                          AS spec_type_desc,
     -- 
     'micro.specimen'                AS unit_id,
     src.load_table_id               AS load_table_id,
@@ -242,6 +244,7 @@ name_match AS (
               AND prior.source_vocabulary_id = cm.source_vocabulary_id
               AND prior.source_concept_class_id = cm.source_concept_class_id
               AND prior.itemid IS NOT DISTINCT FROM cm.itemid
+              AND prior.source_concept_id IS NOT NULL
         )
 ),
 synonym_match AS (
@@ -278,6 +281,7 @@ synonym_match AS (
               AND prior.source_vocabulary_id = cm.source_vocabulary_id
               AND prior.source_concept_class_id = cm.source_concept_class_id
               AND prior.itemid IS NOT DISTINCT FROM cm.itemid
+              AND prior.source_concept_id IS NOT NULL
         )
         AND NOT EXISTS (
             SELECT 1
@@ -315,6 +319,7 @@ unmapped_fallback AS (
                     AND prior.source_vocabulary_id = dm.source_vocabulary_id
                     AND prior.source_concept_class_id = dm.source_concept_class_id
                     AND prior.itemid IS NOT DISTINCT FROM dm.itemid
+                    AND prior.source_concept_id IS NOT NULL
         )
             AND NOT EXISTS (
                 SELECT 1
@@ -507,6 +512,7 @@ SELECT DISTINCT
     32856                                                       AS type_concept_id, -- Lab
     src.start_datetime                                          AS start_datetime,
     src.spec_itemid                                             AS spec_itemid,
+    src.spec_type_desc                                          AS spec_type_desc,
     mc.source_code                                              AS source_code,
     mc.source_vocabulary_id                                     AS source_vocabulary_id,
     mc.source_concept_id                                        AS source_concept_id,
