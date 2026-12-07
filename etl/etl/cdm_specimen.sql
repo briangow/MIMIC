@@ -66,7 +66,7 @@ SELECT
     0                                           AS anatomic_site_concept_id,
     0                                           AS disease_status_concept_id,
     src.trace_id                                AS specimen_source_id,
-    src.source_code                             AS specimen_source_value,
+    src.spec_type_desc                          AS specimen_source_value,
     CAST(NULL AS STRING)                        AS unit_source_value,
     CAST(NULL AS STRING)                        AS anatomic_site_source_value,
     CAST(NULL AS STRING)                        AS disease_status_source_value,
