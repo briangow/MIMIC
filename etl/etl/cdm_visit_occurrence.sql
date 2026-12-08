@@ -76,7 +76,7 @@ SELECT
     32817                                   AS visit_type_concept_id,   -- EHR   Type Concept    Standard                          
     CAST(NULL AS INT64)                     AS provider_id,
     cs.care_site_id                         AS care_site_id,
-    src.source_value                        AS visit_source_value, -- it should be an ID for visits
+    src.source_value                        AS visit_source_value,
     COALESCE(lat.source_concept_id, 0)      AS visit_source_concept_id, -- it is where visit_concept_id comes from
     IF(
         src.admission_location IS NOT NULL,

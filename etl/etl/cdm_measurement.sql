@@ -102,8 +102,11 @@ INNER JOIN
     @etl_project.@etl_dataset.person per -- 110,849
         ON CAST(src.subject_id AS STRING) = per.person_source_value
 INNER JOIN
+    @etl_project.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN
     @etl_project.@etl_dataset.visit_occurrence vis
-        ON  vis.visit_source_value = CAST(src.hadm_id AS STRING)
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
@@ -151,8 +154,11 @@ INNER JOIN
     @etl_project.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
 INNER JOIN
+    @etl_project.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN
     @etl_project.@etl_dataset.visit_occurrence vis
-        ON  vis.visit_source_value = CAST(src.hadm_id AS STRING)
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
@@ -199,8 +205,11 @@ INNER JOIN
     @etl_project.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
 INNER JOIN
+    @etl_project.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN
     @etl_project.@etl_dataset.visit_occurrence vis
-        ON vis.visit_source_value = CAST(src.hadm_id AS STRING)
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
@@ -252,8 +261,11 @@ INNER JOIN
     `@etl_project`.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
 INNER JOIN
+    @etl_project.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN
     @etl_project.@etl_dataset.visit_occurrence vis
-        ON  vis.visit_source_value = CAST(src.hadm_id AS STRING)
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
@@ -284,8 +296,11 @@ WITH inputevents_visit_detail_match AS (
         `@etl_project`.@etl_dataset.person per
             ON CAST(src.subject_id AS STRING) = per.person_source_value
     INNER JOIN
+        `@etl_project`.@etl_dataset.lk_visit_clean visit_lookup
+            ON visit_lookup.hadm_id = src.hadm_id
+    INNER JOIN
         `@etl_project`.@etl_dataset.visit_occurrence vis
-            ON vis.visit_source_value = CAST(src.hadm_id AS STRING)
+            ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
     LEFT JOIN
         `@etl_project`.@etl_dataset.person_date_shift_lookup ds
             ON per.person_id = ds.person_id
@@ -332,8 +347,11 @@ INNER JOIN
     `@etl_project`.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
 INNER JOIN
+    `@etl_project`.@etl_dataset.lk_visit_clean visit_lookup
+        ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN
     `@etl_project`.@etl_dataset.visit_occurrence vis
-        ON vis.visit_source_value = CAST(src.hadm_id AS STRING)
+        ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
 LEFT JOIN (
     SELECT
         trace_id,
