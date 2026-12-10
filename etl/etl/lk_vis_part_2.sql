@@ -171,6 +171,56 @@ FROM
 ;
 
 -- -------------------------------------------------------------------
+-- Reconcile an admission-derived ED detail with one documented ED transfer.
+-- Keep both source traces so the suppressed detail remains auditable.
+-- Require a one-to-one match before checking interval validity so ambiguous
+-- candidates do not cause an admission detail to be removed.
+-- -------------------------------------------------------------------
+CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_visit_detail_ed_reconciliation AS
+WITH candidates AS (
+    SELECT
+        adm.subject_id,
+        adm.hadm_id,
+        adm.trace_id AS admission_trace_id,
+        transfer.trace_id AS transfer_trace_id,
+        transfer.start_datetime,
+        transfer.end_datetime,
+        COUNT(*) OVER (
+            PARTITION BY adm.subject_id, adm.hadm_id, adm.trace_id
+        ) AS candidate_count,
+        COUNT(*) OVER (
+            PARTITION BY transfer.subject_id, transfer.hadm_id, transfer.trace_id
+        ) AS admission_count
+    FROM @etl_project.@etl_dataset.lk_admissions_clean adm
+    INNER JOIN @etl_project.@etl_dataset.src_admissions source_adm
+        ON source_adm.subject_id = adm.subject_id
+        AND source_adm.hadm_id = adm.hadm_id
+        AND source_adm.trace_id = adm.trace_id
+        AND source_adm.edregtime = adm.start_datetime
+    INNER JOIN @etl_project.@etl_dataset.lk_transfers_clean transfer
+        ON transfer.subject_id = adm.subject_id
+        AND transfer.hadm_id = adm.hadm_id
+        AND transfer.start_datetime = adm.start_datetime
+        AND LOWER(TRIM(transfer.current_location)) = 'emergency department'
+    WHERE adm.is_er_admission
+)
+SELECT
+    subject_id,
+    hadm_id,
+    admission_trace_id,
+    transfer_trace_id,
+    `@etl_project.@etl_dataset`.obf_id_str(transfer_trace_id, 32) AS visit_detail_id,
+    start_datetime,
+    end_datetime
+FROM candidates
+WHERE candidate_count = 1
+    AND admission_count = 1
+    AND admission_trace_id IS NOT NULL
+    AND transfer_trace_id IS NOT NULL
+    AND end_datetime > start_datetime
+;
+
+-- -------------------------------------------------------------------
 -- lk_visit_detail_clean
 --
 -- Rule 1. 
@@ -223,6 +273,13 @@ FROM
     @etl_project.@etl_dataset.lk_admissions_clean src
 WHERE
     src.is_er_admission
+    AND NOT EXISTS (
+        SELECT 1
+        FROM @etl_project.@etl_dataset.lk_visit_detail_ed_reconciliation matched
+        WHERE matched.subject_id = src.subject_id
+            AND matched.hadm_id = src.hadm_id
+            AND matched.admission_trace_id = src.trace_id
+    )
 ;
 
 -- -------------------------------------------------------------------

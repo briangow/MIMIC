@@ -16,6 +16,10 @@
     * UT which could not fit the automatic template, and has been written manually
 * `ut_visit_provenance.sql`
     * checks visit source values and source concepts against staged visits and validates admission and visit lookup keys after an ETL rebuild
+* `ut_visit_detail_reconciliation.sql`
+    * checks ED reconciliation lineage and retained details after an ETL rebuild. The `lk_visit_detail_ed_reconciliation` lookup maps admission and transfer traces to the retained transfer detail; it is replaced on each rebuild and is not a historical audit.
+* `ut_visit_detail_reconciliation.sh`
+    * runs production reconciliation and detail insertion SQL against temporary BigQuery edge-case fixtures: `bash test/ut/ut_visit_detail_reconciliation.sh BILLING_PROJECT`
 * `ut_microbiology_lookup.sh`
     * runs focused microbiology lookup and specimen-source tests against temporary BigQuery fixtures: `bash test/ut/ut_microbiology_lookup.sh BILLING_PROJECT`
 
