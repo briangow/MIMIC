@@ -22,7 +22,7 @@ done
 awk '
   /^INSERT INTO @etl_project\.@etl_dataset\.lk_visit_detail_clean/ { capture = 1 }
   capture { print }
-  capture && /^;$/ { exit }
+  capture && /^;$/ { capture = 0 }
 ' "$repo_root/etl/etl/lk_vis_part_2.sql" |
   sed 's/@etl_project\.@etl_dataset\.//g; s/`@etl_project\.@etl_dataset`\.//g' >> "$query_file"
 awk 'seen { print } /^-- RUN PRODUCTION SQL HERE$/ { seen = 1 }' \
