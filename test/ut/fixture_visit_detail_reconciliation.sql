@@ -33,6 +33,15 @@ FROM UNNEST([
     (12, 12, DATETIME '2025-01-01 08:00:00', DATETIME '2025-01-01 07:00:00', 'Emergency Department', 't12')
 ]);
 
+CREATE TEMP TABLE lk_services_clean AS
+SELECT 1 AS subject_id, 1 AS hadm_id, DATETIME '2025-01-01 10:00:00' AS start_datetime,
+    DATETIME '2025-01-01 11:00:00' AS end_datetime, 'MED' AS curr_service,
+    'SURG' AS prev_service, 'SURG' AS lag_service, 'services' AS unit_id,
+    'services' AS load_table_id, 1 AS load_row_id, 's1' AS trace_id
+UNION ALL
+SELECT 2, 2, DATETIME '2025-01-01 10:00:00', NULL, NULL, 'SURG', 'SURG',
+    'services', 'services', 2, 's2';
+
 -- RUN PRODUCTION SQL HERE
 
 ASSERT (SELECT COUNT(*) = 1 FROM lk_visit_detail_ed_reconciliation) AS 'Only the one-to-one valid match is reconciled';
@@ -48,3 +57,7 @@ ASSERT (SELECT COUNT(*) = 0 FROM lk_visit_detail_clean WHERE unit_id = 'admissio
 ASSERT (SELECT COUNT(*) = 11 FROM lk_visit_detail_clean WHERE unit_id = 'admissions') AS 'Every unmatched or ambiguous ER admission detail is retained';
 ASSERT (SELECT COUNT(*) = 2 FROM lk_visit_detail_clean WHERE unit_id = 'admissions' AND hadm_id = 10) AS 'Multiple admission candidates remain';
 ASSERT (SELECT COUNT(*) = 13 FROM lk_visit_detail_clean WHERE unit_id = 'transfers') AS 'All transfer details remain';
+ASSERT (SELECT COUNTIF(source_value IS DISTINCT FROM current_location) = 0
+    FROM lk_visit_detail_clean WHERE unit_id IN ('transfers', 'admissions', 'services')) AS 'Source values preserve source text including nulls';
+ASSERT (SELECT COUNT(*) = 2 AND COUNTIF(source_value = 'MED') = 1 AND COUNTIF(source_value IS NULL) = 1
+    FROM lk_visit_detail_clean WHERE unit_id = 'services') AS 'Service text and missing values are retained';

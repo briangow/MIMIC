@@ -235,7 +235,7 @@ SELECT
     src.date_id                                                 AS date_id,
     src.start_datetime                                          AS start_datetime,
     src.end_datetime                                            AS end_datetime,  -- if null, populate with next start_datetime
-    CAST(src.hadm_id AS STRING)                                 AS source_value,
+    src.current_location                                        AS source_value,
     src.current_location                                        AS current_location, -- find prev and next for adm and disch location
     -- 
     src.unit_id                                                 AS unit_id,
@@ -262,7 +262,7 @@ SELECT
     CAST(src.start_datetime AS DATE)                            AS date_id,
     src.start_datetime                                          AS start_datetime,
     CAST(NULL AS DATETIME)                                      AS end_datetime,  -- if null, populate with next start_datetime
-    CAST(src.hadm_id AS STRING)                                 AS source_value,
+    src.admission_type                                          AS source_value,
     src.admission_type                                          AS current_location, -- find prev and next for adm and disch location
     -- 
     src.unit_id                                                 AS unit_id,
@@ -296,7 +296,7 @@ SELECT
     CAST(src.start_datetime AS DATE)                            AS date_id,
     src.start_datetime                                          AS start_datetime,
     src.end_datetime                                            AS end_datetime,
-    CAST(src.hadm_id AS STRING)                                 AS source_value,
+    src.curr_service                                            AS source_value,
     src.curr_service                                            AS current_location,
     -- 
     src.unit_id                                                 AS unit_id,
