@@ -108,7 +108,7 @@ SELECT
     org.value_source_value                                         AS value_source_value,
     org.source_code                                                AS source_code,
     org.source_concept_id                                          AS source_concept_id,
-    1147127                                                        AS obs_event_field_concept_id,
+    798885                                                         AS obs_event_field_concept_id, -- episode.episode_id (CDM 5.4.2)
     org.unit_id                                                    AS unit_id,
     org.load_table_id                                              AS load_table_id,
     org.load_row_id                                                AS load_row_id,
@@ -145,7 +145,7 @@ SELECT
     ab.value_source_value                                          AS value_source_value,
     ab.source_code                                                 AS source_code,
     ab.source_concept_id                                           AS source_concept_id,
-    1147127                                                        AS obs_event_field_concept_id,
+    798885                                                         AS obs_event_field_concept_id, -- episode.episode_id (CDM 5.4.2)
     ab.unit_id                                                     AS unit_id,
     ab.load_table_id                                               AS load_table_id,
     ab.load_row_id                                                 AS load_row_id,
@@ -186,7 +186,7 @@ SELECT
     ab.source_code                                                 AS source_code,
     ab.source_concept_id                                           AS source_concept_id,
     ab.value_source_value                                          AS value_source_value,
-    1147127                                                        AS meas_event_field_concept_id,
+    798885                                                         AS meas_event_field_concept_id, -- episode.episode_id (CDM 5.4.2)
     'micro.ast_measurement'                                        AS unit_id,
     ab.load_table_id                                               AS load_table_id,
     ab.load_row_id                                                 AS load_row_id,
