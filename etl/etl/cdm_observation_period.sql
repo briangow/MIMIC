@@ -6,7 +6,7 @@
 -- Populate observation_period table
 -- 
 -- Dependencies: run after 
---      visit_occurrence
+--      visit_occurrence and visit_detail
 --      all event tables
 --      death
 -- -------------------------------------------------------------------
@@ -30,6 +30,18 @@ SELECT
     src.unit_id                 AS unit_id
 FROM
     @etl_project.@etl_dataset.visit_occurrence src
+GROUP BY
+    src.person_id, src.unit_id
+;
+
+INSERT INTO @etl_project.@etl_dataset.tmp_observation_period_clean
+SELECT
+    src.person_id                    AS person_id,
+    MIN(src.visit_detail_start_date) AS start_date,
+    MAX(src.visit_detail_end_date)   AS end_date,
+    src.unit_id                      AS unit_id
+FROM
+    @etl_project.@etl_dataset.visit_detail src
 GROUP BY
     src.person_id, src.unit_id
 ;
@@ -168,25 +180,40 @@ CREATE OR REPLACE TABLE @etl_project.@etl_dataset.observation_period
 ;
 
 INSERT INTO @etl_project.@etl_dataset.observation_period
+WITH boundaries AS (
+    SELECT
+        src.person_id,
+        MIN(src.start_date) AS start_date,
+        MAX(src.end_date) AS end_date
+    FROM @etl_project.@etl_dataset.tmp_observation_period src
+    GROUP BY src.person_id
+), death_dates AS (
+    SELECT person_id, MIN(death_date) AS death_date
+    FROM @etl_project.@etl_dataset.death
+    GROUP BY person_id
+), periods AS (
+    SELECT
+        src.person_id,
+        src.start_date,
+        COALESCE(death_dates.death_date, src.end_date) AS end_date
+    FROM boundaries src
+    LEFT JOIN death_dates ON src.person_id = death_dates.person_id
+)
 SELECT
     `@etl_project.@etl_dataset`.obf_id_str(CONCAT(
         CAST(src.person_id AS STRING), '|',
-        CAST(MIN(src.start_date) AS STRING), '|',
-        CAST(MAX(src.end_date) AS STRING)
-    ), 32)                                          AS observation_period_id,
+        CAST(src.start_date AS STRING), '|',
+        CAST(src.end_date AS STRING)
+    ), 32)                                      AS observation_period_id,
     src.person_id                               AS person_id,
-    MIN(src.start_date)                         AS observation_period_start_date,
-    MAX(src.end_date)                           AS observation_period_end_date,
-    32828                                       AS period_type_concept_id,  -- 32828    OMOP4976901 EHR episode record,
-    --
+    src.start_date                              AS observation_period_start_date,
+    src.end_date                                AS observation_period_end_date,
+    32828                                       AS period_type_concept_id,  -- 32828    OMOP4976901 EHR episode record
     'observation_period'                        AS unit_id,
     'event tables'                              AS load_table_id,
     0                                           AS load_row_id,
     CAST(NULL AS STRING)                        AS trace_id
-FROM 
-    @etl_project.@etl_dataset.tmp_observation_period src
-GROUP BY
-    src.person_id
+FROM periods src
 ;
 
 -- -------------------------------------------------------------------
