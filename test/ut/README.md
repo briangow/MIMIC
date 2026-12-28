@@ -22,6 +22,10 @@
     * checks detail source values against cleaned transfer care units, admission types, and current services, and checks propagation into the final visit detail table after an ETL rebuild
 * `ut_visit_detail_reconciliation.sh`
     * runs production reconciliation and detail insertion SQL against temporary BigQuery edge-case fixtures, including source-value and null handling: `bash test/ut/ut_visit_detail_reconciliation.sh BILLING_PROJECT`
+* `ut_observation_period.sql`
+    * checks observation-period date order and equality to the earliest recorded death date after an ETL rebuild
+* `ut_observation_period.sh`
+    * runs observation-period production SQL against temporary BigQuery fixtures, including death-date and visit-detail boundaries: `bash test/ut/ut_observation_period.sh BILLING_PROJECT`
 * `ut_microbiology_lookup.sh`
     * runs focused microbiology lookup and specimen-source tests against temporary BigQuery fixtures: `bash test/ut/ut_microbiology_lookup.sh BILLING_PROJECT`
 
