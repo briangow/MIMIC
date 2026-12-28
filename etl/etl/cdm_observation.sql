@@ -86,7 +86,7 @@ SELECT
     src.source_concept_id                       AS observation_source_concept_id,
     CAST(NULL AS STRING)                        AS unit_source_value,
     CAST(NULL AS STRING)                        AS qualifier_source_value,
-    CAST(NULL AS STRING)                        AS value_source_value,
+    src.value_as_string                         AS value_source_value,
     CAST(NULL AS INT64)                         AS observation_event_id,
     CAST(NULL AS INT64)                         AS obs_event_field_concept_id,
     -- 
@@ -386,7 +386,7 @@ SELECT
     src.source_concept_id                       AS observation_source_concept_id,
     src.quantity_source_value                   AS unit_source_value,
     CAST(NULL AS STRING)                        AS qualifier_source_value,
-    CAST(src.rate AS STRING)                    AS value_source_value,
+    CAST(src.quantity AS STRING)                AS value_source_value,
     CAST(NULL AS INT64)                         AS observation_event_id,
     CAST(NULL AS INT64)                         AS obs_event_field_concept_id,
     -- 
