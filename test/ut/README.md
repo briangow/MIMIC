@@ -28,6 +28,10 @@
     * runs observation-period production SQL against temporary BigQuery fixtures, including death-date and visit-detail boundaries: `bash test/ut/ut_observation_period.sh BILLING_PROJECT`
 * `ut_microbiology_lookup.sh`
     * runs focused microbiology lookup and specimen-source tests against temporary BigQuery fixtures: `bash test/ut/ut_microbiology_lookup.sh BILLING_PROJECT`
+* `ut_microbiology_event_links.sh`
+    * runs microbiology event-link SQL against temporary BigQuery fixtures: `bash test/ut/ut_microbiology_event_links.sh BILLING_PROJECT`
+* `ut_microbiology_event_links.sql`
+    * checks microbiology field concepts and same-person event targets after an ETL rebuild
 
 #### How to run the tests ####
 
