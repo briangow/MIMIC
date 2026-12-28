@@ -32,6 +32,10 @@
     * runs microbiology event-link SQL against temporary BigQuery fixtures: `bash test/ut/ut_microbiology_event_links.sh BILLING_PROJECT`
 * `ut_microbiology_event_links.sql`
     * checks microbiology field concepts and same-person event targets after an ETL rebuild
+* `ut_observation_source_values.sh`
+    * runs observation source-value SQL against temporary BigQuery fixtures: `bash test/ut/ut_observation_source_values.sh BILLING_PROJECT`
+* `ut_observation_source_values.sql`
+    * checks admission, DRG, and input-event observation source values after an ETL rebuild
 
 #### How to run the tests ####
 
