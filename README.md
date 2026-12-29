@@ -32,6 +32,10 @@ The project implements an ETL conversion of MIMIC IV PhysioNet dataset to OMOP C
 * The last step, **unload**, populates the final OMOP CDM dataset, also referred as "ATLAS" dataset. Only CDM and vocabulary tables are kept here, prefixes and additional fields are removed. The final OMOP CDM dataset can be analysed with OHDSI tools as ATLAS or DQD.
 
 
+### Person race and ethnicity ###
+
+MIMIC's admission race field combines race and ethnicity labels. The first admission's label is retained in both source-value fields, and the existing custom vocabulary mapping supplies the race concept, including some Ethnicity-domain concepts. Labels indicating Hispanic or Latino map to that ethnicity; all other labels map to 0 (unknown), rather than assuming Not Hispanic or Latino. The mapping retains its historical intermediate table names.
+
 ### How to run the conversion ###
 
 ######To run ETL end-to-end:######

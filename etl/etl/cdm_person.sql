@@ -195,11 +195,11 @@ SELECT
     CAST(NULL AS INT64)                                     AS month_of_birth,
     CAST(NULL AS INT64)                                     AS day_of_birth,
     CAST(NULL AS DATETIME)                                  AS birth_datetime,
-    COALESCE(map_eth.target_concept_id, 0)                  AS race_concept_id,
+    COALESCE(map_race.target_concept_id, 0)                 AS race_concept_id,
     CASE
-        WHEN eth.ethnicity_first IS NULL
+        WHEN first_race.ethnicity_first IS NULL
             THEN 0
-        WHEN REGEXP_CONTAINS(UPPER(eth.ethnicity_first), r'HISPANIC OR LATINO|HISPANIC/LATINO')
+        WHEN REGEXP_CONTAINS(UPPER(first_race.ethnicity_first), r'HISPANIC OR LATINO|HISPANIC/LATINO')
             THEN 38003563
         ELSE 0
     END                                                     AS ethnicity_concept_id,
@@ -209,11 +209,11 @@ SELECT
     CAST(p.subject_id AS STRING)                            AS person_source_value,
     p.gender                                                AS gender_source_value,
     0                                                       AS gender_source_concept_id,
-    eth.ethnicity_first                                     AS race_source_value,
-    COALESCE(map_eth.source_concept_id, 0)                  AS race_source_concept_id,
+    first_race.ethnicity_first                              AS race_source_value,
+    COALESCE(map_race.source_concept_id, 0)                 AS race_source_concept_id,
     --
-    eth.ethnicity_first                                     AS ethnicity_source_value,
-    map_eth.source_concept_id                               AS ethnicity_source_concept_id,
+    first_race.ethnicity_first                              AS ethnicity_source_value,
+    map_race.source_concept_id                              AS ethnicity_source_concept_id,
     'person.patients'                                       AS unit_id,
     p.load_table_id                                         AS load_table_id,
     p.load_row_id                                           AS load_row_id,
@@ -221,11 +221,11 @@ SELECT
 FROM 
     @etl_project.@etl_dataset.src_patients p
 LEFT JOIN 
-    @etl_project.@etl_dataset.tmp_subject_ethnicity eth 
-        ON  p.subject_id = eth.subject_id
+    @etl_project.@etl_dataset.tmp_subject_ethnicity first_race
+        ON  p.subject_id = first_race.subject_id
 LEFT JOIN
-    @etl_project.@etl_dataset.lk_pat_ethnicity_concept map_eth
-        ON  eth.ethnicity_first = map_eth.source_code
+    @etl_project.@etl_dataset.lk_pat_ethnicity_concept map_race
+        ON  first_race.ethnicity_first = map_race.source_code
 LEFT JOIN 
     @etl_project.@etl_dataset.date_shift_lookup d
     ON CAST(p.subject_id AS INT64) = d.subject_id
