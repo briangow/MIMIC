@@ -213,9 +213,10 @@ FROM
 CREATE OR REPLACE TABLE @etl_project.@etl_dataset.src_procedures_icd AS
 SELECT
     subject_id                          AS subject_id,
-    p.hadm_id                             AS hadm_id,
-    icd_code        AS icd_code,
-    icd_version     AS icd_version,
+    p.hadm_id                           AS hadm_id,
+    seq_num                             AS seq_num,
+    icd_code                            AS icd_code,
+    icd_version                         AS icd_version,
     --
     'procedures_icd'                    AS load_table_id,
     FARM_FINGERPRINT(GENERATE_UUID())   AS load_row_id,

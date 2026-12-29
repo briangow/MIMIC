@@ -242,13 +242,21 @@ def main():
 
             print('Run script {file}\n'.format(file=s_filename))
 
-            s_queries = open(s_filename).read().split(';')
-            s_queries = trim_queries(s_queries)
-            
+            with open(s_filename) as script_file:
+                script = script_file.read()
+            # Opt in when a script needs one BigQuery job (e.g. temporary tables).
+            multi_statement = script.startswith('-- bq:multi-statement\n')
+            s_queries = [script] if multi_statement else trim_queries(script.split(';'))
+
             query_no = 0
             for s_query in s_queries:
 
-                formatted_query = troubleshooting_bqc_format(format_query(s_query, config))
+                if multi_statement:
+                    formatted_query = '\n' + s_query
+                    for var, val in config['variables'].items():
+                        formatted_query = formatted_query.replace(var, val)
+                else:
+                    formatted_query = troubleshooting_bqc_format(format_query(s_query, config))
                 cmd = bq_base_cmd + [formatted_query]
                 query_no += 1
                 print('Starting query...')
