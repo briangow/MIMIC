@@ -36,6 +36,8 @@
     * runs observation source-value SQL against temporary BigQuery fixtures: `bash test/ut/ut_observation_source_values.sh BILLING_PROJECT`
 * `ut_observation_source_values.sql`
     * checks admission, DRG, and input-event observation source values after an ETL rebuild
+* `ut_person_ethnicity.sh`
+    * tests the person ethnicity classification against temporary BigQuery fixtures: `bash test/ut/ut_person_ethnicity.sh BILLING_PROJECT`
 
 #### How to run the tests ####
 
