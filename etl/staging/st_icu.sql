@@ -26,6 +26,7 @@ SELECT
     itemid                              AS itemid,
     starttime                           AS starttime,
     value                               AS value,
+    orderid                             AS orderid,
     CAST(0 AS INT64)                    AS cancelreason, -- MIMIC IV 2.0 change, the field is removed
     --
     'procedureevents'                   AS load_table_id,
