@@ -495,8 +495,8 @@ SELECT
     CAST(NULL AS STRING)                       AS unit_source_value,
     CAST(NULL AS STRING)                       AS qualifier_source_value,
     src.value_source_value                     AS value_source_value,
-    src.episode_id                             AS observation_event_id,
-    src.obs_event_field_concept_id             AS obs_event_field_concept_id,
+    organism.observation_id                    AS observation_event_id,
+    IF(organism.observation_id IS NOT NULL, src.obs_event_field_concept_id, NULL) AS obs_event_field_concept_id,
     CONCAT('observation.', src.unit_id)        AS unit_id,
     src.load_table_id                          AS load_table_id,
     src.load_row_id                            AS load_row_id,
@@ -506,6 +506,11 @@ FROM
 INNER JOIN
     @etl_project.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
+LEFT JOIN
+    @etl_project.@etl_dataset.observation organism
+        ON organism.observation_id = src.organism_measurement_id
+        AND organism.person_id = per.person_id
+        AND organism.unit_id = 'observation.micro.organism'
 INNER JOIN
     @etl_project.@etl_dataset.lk_visit_clean visit_lookup
         ON visit_lookup.hadm_id = src.hadm_id

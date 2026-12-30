@@ -57,7 +57,8 @@ INSERT INTO @etl_project.@etl_dataset.specimen
 SELECT
     src.specimen_id                             AS specimen_id,
     per.person_id                               AS person_id,
-    COALESCE(src.target_concept_id, 0)          AS specimen_concept_id,
+    CASE WHEN src.target_domain_id = 'Specimen' THEN COALESCE(src.target_concept_id, 0)
+         ELSE 0 END                             AS specimen_concept_id,
     32856                                       AS specimen_type_concept_id, -- OMOP4976929 Lab
     DATE_ADD(CAST(src.start_datetime AS DATE), INTERVAL ds.offset_days DAY) AS specimen_date,
     DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) AS specimen_datetime,
@@ -84,5 +85,5 @@ LEFT JOIN
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
 WHERE
-    src.target_domain_id = 'Specimen'
+    src.target_domain_id = 'Specimen' OR src.micro_specimen_id IS NOT NULL
 ;

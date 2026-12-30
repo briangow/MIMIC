@@ -329,6 +329,8 @@ ON p.hadm_id = h.hadm_id
 CREATE OR REPLACE TABLE @etl_project.@etl_dataset.src_microbiologyevents AS
 SELECT
     microevent_id               AS microevent_id,
+    micro_specimen_id           AS micro_specimen_id,
+    test_seq                    AS test_seq,
     subject_id                  AS subject_id,
     m.hadm_id                     AS hadm_id,
     chartdate                   AS chartdate,
