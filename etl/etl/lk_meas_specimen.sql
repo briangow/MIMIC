@@ -25,21 +25,22 @@ CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_micro_cross_ref AS
 SELECT
     trace_id                                    AS trace_id_ab, -- for antibiotics
     FIRST_VALUE(src.trace_id) OVER (
-        PARTITION BY
-            src.subject_id,
-            src.hadm_id,
-            COALESCE(src.charttime, src.chartdate),
-            src.spec_itemid,
-            src.test_itemid,
-            src.org_itemid
+        PARTITION BY src.subject_id, src.micro_specimen_id,
+            IF(src.micro_specimen_id IS NULL, src.trace_id, NULL),
+            src.test_seq, IF(src.test_seq IS NULL, src.trace_id, NULL),
+            src.test_itemid, src.org_itemid
         ORDER BY src.trace_id
     )                                           AS trace_id_org, -- for test-organism pairs
     FIRST_VALUE(src.trace_id) OVER (
-        PARTITION BY
-            src.subject_id,
-            src.hadm_id,
-            COALESCE(src.charttime, src.chartdate),
-            src.spec_itemid
+        PARTITION BY src.subject_id, src.micro_specimen_id,
+            IF(src.micro_specimen_id IS NULL, src.trace_id, NULL),
+            src.test_seq, IF(src.test_seq IS NULL, src.trace_id, NULL),
+            src.test_itemid
+        ORDER BY src.trace_id
+    )                                           AS trace_id_test,
+    FIRST_VALUE(src.trace_id) OVER (
+        PARTITION BY src.subject_id, src.micro_specimen_id,
+            IF(src.micro_specimen_id IS NULL, src.trace_id, NULL)
         ORDER BY src.trace_id
     )                                           AS trace_id_spec, -- for specimen
     subject_id                                  AS subject_id,    -- to pick additional hadm_id from admissions
@@ -84,8 +85,11 @@ SELECT DISTINCT
     cr.start_datetime                           AS start_datetime,
     src.spec_itemid                             AS spec_itemid, -- d_micro.itemid, type of specimen taken
     src.spec_type_desc                          AS spec_type_desc,
+    src.micro_specimen_id                       AS micro_specimen_id,
     src.test_itemid                             AS test_itemid, -- d_micro.itemid, test taken from the specimen
     src.org_itemid                              AS org_itemid, -- d_micro.itemid, organism which has grown
+    src.org_name                                AS org_name,
+    cr.trace_id_test                            AS trace_id_test,
     cr.trace_id_spec                            AS trace_id_spec, -- to link org and spec in fact_relationship
     -- 
     'micro.organism'                AS unit_id,
@@ -96,7 +100,8 @@ FROM
     @etl_project.@etl_dataset.src_microbiologyevents src -- mbe
 INNER JOIN
     @etl_project.@etl_dataset.lk_micro_cross_ref cr
-        ON src.trace_id = cr.trace_id_org
+        ON src.trace_id = cr.trace_id_ab
+WHERE src.trace_id = cr.trace_id_org
 ;
 
 -- -------------------------------------------------------------------
@@ -110,6 +115,7 @@ SELECT DISTINCT
     src.start_datetime                          AS start_datetime,
     src.spec_itemid                             AS spec_itemid, -- d_micro.itemid, type of specimen taken
     src.spec_type_desc                          AS spec_type_desc,
+    src.micro_specimen_id                       AS micro_specimen_id,
     -- 
     'micro.specimen'                AS unit_id,
     src.load_table_id               AS load_table_id,
@@ -513,6 +519,7 @@ SELECT DISTINCT
     src.start_datetime                                          AS start_datetime,
     src.spec_itemid                                             AS spec_itemid,
     src.spec_type_desc                                          AS spec_type_desc,
+    src.micro_specimen_id                                       AS micro_specimen_id,
     mc.source_code                                              AS source_code,
     mc.source_vocabulary_id                                     AS source_vocabulary_id,
     mc.source_concept_id                                        AS source_concept_id,
@@ -554,9 +561,10 @@ SELECT DISTINCT
     tc.source_concept_id                                        AS source_concept_id,
     COALESCE(tc.target_domain_id, 'Measurement')                AS target_domain_id,
     tc.target_concept_id                                        AS target_concept_id,
-    oc.source_code                                              AS value_source_value,
+    COALESCE(oc.source_code, src.org_name)                      AS value_source_value,
     oc.target_concept_id                                        AS value_as_concept_id,
     -- fields to link to specimen and test-organism
+    src.trace_id_test                                           AS trace_id_test,
     src.trace_id_spec                                           AS trace_id_spec,
     --
     src.unit_id                                                 AS unit_id,

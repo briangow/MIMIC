@@ -9,6 +9,7 @@
 --      person.sql,
 --      visit_occurrence,
 --      visit_detail,
+--      cdm_observation.sql (microbiology organism event links),
 --          lk_meas_labevents.sql,
 --          lk_meas_chartevents,
 --          lk_meas_specimen,
@@ -167,6 +168,49 @@ WHERE
 ;
 
 -- -------------------------------------------------------------------
+-- Microbiology - one measurement per mapped source test
+-- -------------------------------------------------------------------
+
+INSERT INTO @etl_project.@etl_dataset.measurement
+SELECT
+    src.measurement_id,
+    per.person_id,
+    src.target_concept_id AS measurement_concept_id,
+    DATE_ADD(CAST(src.start_datetime AS DATE), INTERVAL ds.offset_days DAY) AS measurement_date,
+    DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) AS measurement_datetime,
+    CAST(NULL AS STRING) AS measurement_time,
+    src.type_concept_id AS measurement_type_concept_id,
+    CAST(NULL AS INT64) AS operator_concept_id,
+    CAST(NULL AS FLOAT64) AS value_as_number,
+    CAST(NULL AS INT64) AS value_as_concept_id,
+    CAST(NULL AS INT64) AS unit_concept_id,
+    CAST(NULL AS INT64) AS range_low,
+    CAST(NULL AS INT64) AS range_high,
+    CAST(NULL AS INT64) AS provider_id,
+    vis.visit_occurrence_id,
+    CAST(NULL AS INT64) AS visit_detail_id,
+    src.source_code AS measurement_source_value,
+    src.source_concept_id AS measurement_source_concept_id,
+    CAST(NULL AS STRING) AS unit_source_value,
+    CAST(NULL AS STRING) AS value_source_value,
+    src.episode_id AS measurement_event_id,
+    798885 AS meas_event_field_concept_id,
+    'measurement.micro.test' AS unit_id,
+    src.load_table_id,
+    src.load_row_id,
+    src.trace_id
+FROM @etl_project.@etl_dataset.lk_microbiology_measurement_test src
+INNER JOIN @etl_project.@etl_dataset.person per
+    ON CAST(src.subject_id AS STRING) = per.person_source_value
+INNER JOIN @etl_project.@etl_dataset.lk_visit_clean visit_lookup
+    ON visit_lookup.hadm_id = src.hadm_id
+INNER JOIN @etl_project.@etl_dataset.visit_occurrence vis
+    ON vis.visit_occurrence_id = visit_lookup.visit_occurrence_id
+LEFT JOIN @etl_project.@etl_dataset.person_date_shift_lookup ds
+    ON per.person_id = ds.person_id
+;
+
+-- -------------------------------------------------------------------
 -- Rule 3.3
 -- Microbiology - AST MIC / dilution measurements (parallel SOP-aligned build)
 -- -------------------------------------------------------------------
@@ -193,8 +237,8 @@ SELECT
     src.source_concept_id                   AS measurement_source_concept_id,
     CAST(NULL AS STRING)                    AS unit_source_value,
     src.value_source_value                  AS value_source_value,
-    src.episode_id                          AS measurement_event_id,
-    src.meas_event_field_concept_id         AS meas_event_field_concept_id,
+    organism.observation_id                 AS measurement_event_id,
+    IF(organism.observation_id IS NOT NULL, src.meas_event_field_concept_id, NULL) AS meas_event_field_concept_id,
     CONCAT('measurement.', src.unit_id)     AS unit_id,
     src.load_table_id                       AS load_table_id,
     src.load_row_id                         AS load_row_id,
@@ -204,6 +248,11 @@ FROM
 INNER JOIN
     @etl_project.@etl_dataset.person per
         ON CAST(src.subject_id AS STRING) = per.person_source_value
+LEFT JOIN
+    @etl_project.@etl_dataset.observation organism
+        ON organism.observation_id = src.organism_measurement_id
+        AND organism.person_id = per.person_id
+        AND organism.unit_id = 'observation.micro.organism'
 INNER JOIN
     @etl_project.@etl_dataset.lk_visit_clean visit_lookup
         ON visit_lookup.hadm_id = src.hadm_id

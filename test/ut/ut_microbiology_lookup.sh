@@ -65,13 +65,13 @@ cat >> "$query_file" <<'SQL'
 CREATE TEMP FUNCTION obf_id_str(value STRING, bits INT64) AS (CAST(1 AS INT64));
 CREATE TEMP TABLE src_microbiologyevents AS
 SELECT 42 AS subject_id, 10 AS hadm_id, 1 AS spec_itemid, 'Sample description' AS spec_type_desc,
-       5 AS test_itemid, CAST(NULL AS INT64) AS org_itemid,
-       'microbiologyevents' AS load_table_id, 'event-trace' AS trace_id
+       100 AS micro_specimen_id, 5 AS test_itemid, CAST(NULL AS INT64) AS org_itemid,
+       CAST(NULL AS STRING) AS org_name, 'microbiologyevents' AS load_table_id, 'event-trace' AS trace_id
 UNION ALL
-SELECT 42, 10, 6, 'Unmapped description', 5, NULL, 'microbiologyevents', 'unmapped-trace';
+SELECT 42, 10, 6, 'Unmapped description', 101, 5, NULL, NULL, 'microbiologyevents', 'unmapped-trace';
 CREATE TEMP TABLE lk_micro_cross_ref AS
 SELECT DATETIME '2026-01-01 00:00:00' AS start_datetime,
-       trace_id AS trace_id_org, trace_id AS trace_id_spec
+       trace_id AS trace_id_org, trace_id AS trace_id_test, trace_id AS trace_id_spec
 FROM src_microbiologyevents;
 CREATE TEMP TABLE lk_micro_hadm_id (event_trace_id STRING, hadm_id INT64, row_num INT64);
 CREATE TEMP TABLE lk_d_micro_concept AS SELECT * FROM actual;
@@ -89,6 +89,13 @@ for table in lk_meas_organism_clean lk_specimen_clean lk_specimen_mapped; do
 done
 
 cat >> "$query_file" <<'SQL'
+INSERT INTO lk_specimen_mapped
+SELECT * REPLACE ('Measurement' AS target_domain_id, 999 AS target_concept_id, 'test-label-trace' AS trace_id)
+FROM lk_specimen_mapped WHERE trace_id = 'event-trace';
+INSERT INTO lk_specimen_mapped
+SELECT * REPLACE ('Measurement' AS target_domain_id, 999 AS target_concept_id,
+                  CAST(NULL AS INT64) AS micro_specimen_id, 'no-id-trace' AS trace_id)
+FROM lk_specimen_mapped WHERE trace_id = 'event-trace';
 CREATE TEMP TABLE person AS SELECT 100 AS person_id, '42' AS person_source_value;
 CREATE TEMP TABLE person_date_shift_lookup AS SELECT 100 AS person_id, 0 AS offset_days;
 CREATE TEMP TABLE actual_specimen AS
@@ -97,7 +104,9 @@ awk '/^INSERT INTO @etl_project\.@etl_dataset\.specimen/ { capture = 1; next } c
   "$repo_root/etl/etl/cdm_specimen.sql" | \
   sed 's/@etl_project\.@etl_dataset\.//g' >> "$query_file"
 cat >> "$query_file" <<'SQL'
-ASSERT (SELECT COUNT(*) = 2 FROM actual_specimen) AS 'Mapped and unmapped specimen rows must be emitted';
+ASSERT (SELECT COUNT(*) = 3 FROM actual_specimen) AS 'Mapped and source-identified specimens must be emitted';
+ASSERT (SELECT specimen_concept_id = 0 FROM actual_specimen WHERE specimen_source_id = 'test-label-trace') AS 'Non-Specimen concepts must not be used as specimen concepts';
+ASSERT NOT EXISTS (SELECT 1 FROM actual_specimen WHERE specimen_source_id = 'no-id-trace') AS 'Non-Specimen mapping without source specimen ID must not create a specimen';
 ASSERT (SELECT specimen_source_value = 'Sample description' AND specimen_concept_id = 201 FROM actual_specimen WHERE specimen_source_id = 'event-trace') AS 'Description and source ID must survive into specimen';
 ASSERT (SELECT specimen_source_value = 'Unmapped description' AND specimen_concept_id = 0 FROM actual_specimen WHERE specimen_source_id = 'unmapped-trace') AS 'Unmapped specimen must retain description and use concept 0';
 SQL

@@ -61,10 +61,9 @@ CROSS JOIN
 
 CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_microbiology_episode_analysis AS
 SELECT DISTINCT
-    `@etl_project.@etl_dataset`.obf_id_str(CONCAT('micro-episode-analysis|', org.trace_id), 64) AS episode_id,
+    `@etl_project.@etl_dataset`.obf_id_str(CONCAT('micro-episode-analysis|', org.trace_id_test), 64) AS episode_id,
     spec.episode_id                                               AS episode_parent_id,
     spec.specimen_id                                              AS specimen_id,
-    org.measurement_id                                            AS organism_measurement_id,
     org.subject_id                                                AS subject_id,
     org.hadm_id                                                   AS hadm_id,
     org.start_datetime                                            AS start_datetime,
@@ -79,7 +78,7 @@ SELECT DISTINCT
     org.unit_id                                                   AS unit_id,
     org.load_table_id                                             AS load_table_id,
     org.load_row_id                                               AS load_row_id,
-    org.trace_id                                                  AS trace_id
+    org.trace_id_test                                             AS trace_id
 FROM
     @etl_project.@etl_dataset.lk_meas_organism_mapped org
 INNER JOIN
@@ -87,6 +86,34 @@ INNER JOIN
         ON org.trace_id_spec = spec.trace_id
 CROSS JOIN
     @etl_project.@etl_dataset.lk_microbiology_concepts cfg
+WHERE org.trace_id = org.trace_id_test
+;
+
+-- -------------------------------------------------------------------
+-- Test-level measurements with a mapped Measurement-domain concept
+-- -------------------------------------------------------------------
+
+CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_microbiology_measurement_test AS
+SELECT
+    `@etl_project.@etl_dataset`.obf_id_str(CONCAT('micro-test|', org.trace_id_test), 64) AS measurement_id,
+    ana.episode_id,
+    org.subject_id,
+    org.hadm_id,
+    org.start_datetime,
+    org.target_concept_id,
+    org.type_concept_id,
+    org.source_code,
+    org.source_concept_id,
+    org.load_table_id,
+    org.load_row_id,
+    org.trace_id_test AS trace_id
+FROM @etl_project.@etl_dataset.lk_meas_organism_mapped org
+INNER JOIN @etl_project.@etl_dataset.lk_microbiology_episode_analysis ana
+    ON org.trace_id_test = ana.trace_id
+WHERE org.trace_id = org.trace_id_test
+    AND org.target_domain_id = 'Measurement'
+    AND org.target_concept_id IS NOT NULL
+    AND org.target_concept_id != 0
 ;
 
 -- -------------------------------------------------------------------
@@ -117,12 +144,13 @@ FROM
     @etl_project.@etl_dataset.lk_meas_organism_mapped org
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_analysis ana
-        ON org.trace_id = ana.trace_id
+        ON org.trace_id_test = ana.trace_id
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_specimen spec
         ON ana.episode_parent_id = spec.episode_id
 CROSS JOIN
     @etl_project.@etl_dataset.lk_microbiology_concepts cfg
+WHERE org.org_itemid IS NOT NULL
 ;
 
 -- -------------------------------------------------------------------
@@ -133,7 +161,7 @@ CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_microbiology_observation_as
 SELECT
     ab.measurement_id                                              AS observation_id,
     ana.episode_id                                                 AS episode_id,
-    ana.organism_measurement_id                                    AS organism_measurement_id,
+    org.measurement_id                                            AS organism_measurement_id,
     spec.specimen_id                                               AS specimen_id,
     ab.subject_id                                                  AS subject_id,
     ab.hadm_id                                                     AS hadm_id,
@@ -145,7 +173,7 @@ SELECT
     ab.value_source_value                                          AS value_source_value,
     ab.source_code                                                 AS source_code,
     ab.source_concept_id                                           AS source_concept_id,
-    798885                                                         AS obs_event_field_concept_id, -- episode.episode_id (CDM 5.4.2)
+    1147165                                                        AS obs_event_field_concept_id, -- observation.observation_id
     ab.unit_id                                                     AS unit_id,
     ab.load_table_id                                               AS load_table_id,
     ab.load_row_id                                                 AS load_row_id,
@@ -157,7 +185,7 @@ INNER JOIN
         ON ab.trace_id_org = org.trace_id
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_analysis ana
-        ON org.trace_id = ana.trace_id
+        ON org.trace_id_test = ana.trace_id
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_specimen spec
         ON ana.episode_parent_id = spec.episode_id
@@ -173,7 +201,7 @@ CREATE OR REPLACE TABLE @etl_project.@etl_dataset.lk_microbiology_measurement_as
 SELECT
     ab.measurement_id                                              AS measurement_id,
     ana.episode_id                                                 AS episode_id,
-    ana.organism_measurement_id                                    AS organism_measurement_id,
+    org.measurement_id                                            AS organism_measurement_id,
     spec.specimen_id                                               AS specimen_id,
     ab.subject_id                                                  AS subject_id,
     ab.hadm_id                                                     AS hadm_id,
@@ -186,7 +214,7 @@ SELECT
     ab.source_code                                                 AS source_code,
     ab.source_concept_id                                           AS source_concept_id,
     ab.value_source_value                                          AS value_source_value,
-    798885                                                         AS meas_event_field_concept_id, -- episode.episode_id (CDM 5.4.2)
+    1147165                                                        AS meas_event_field_concept_id, -- observation.observation_id
     'micro.ast_measurement'                                        AS unit_id,
     ab.load_table_id                                               AS load_table_id,
     ab.load_row_id                                                 AS load_row_id,
@@ -198,7 +226,7 @@ INNER JOIN
         ON ab.trace_id_org = org.trace_id
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_analysis ana
-        ON org.trace_id = ana.trace_id
+        ON org.trace_id_test = ana.trace_id
 INNER JOIN
     @etl_project.@etl_dataset.lk_microbiology_episode_specimen spec
         ON ana.episode_parent_id = spec.episode_id
