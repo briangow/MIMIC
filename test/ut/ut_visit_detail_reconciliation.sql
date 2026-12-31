@@ -13,11 +13,10 @@ WITH candidates AS (
         ON source_adm.subject_id = adm.subject_id
         AND source_adm.hadm_id = adm.hadm_id
         AND source_adm.trace_id = adm.trace_id
-        AND source_adm.edregtime = adm.start_datetime
     INNER JOIN `@etl_project`.@etl_dataset.lk_transfers_clean transfer
         ON transfer.subject_id = adm.subject_id
         AND transfer.hadm_id = adm.hadm_id
-        AND transfer.start_datetime = adm.start_datetime
+        AND transfer.start_datetime = source_adm.edregtime
         AND LOWER(TRIM(transfer.current_location)) = 'emergency department'
     WHERE adm.is_er_admission
 ), expected AS (
@@ -73,4 +72,28 @@ LEFT JOIN `@etl_project`.@etl_dataset.lk_visit_detail_clean transfer_detail
     AND transfer_detail.trace_id = matched.transfer_trace_id
     AND transfer_detail.subject_id = matched.subject_id
     AND transfer_detail.hadm_id = matched.hadm_id
+;
+
+-- Invalid service intervals remain in the lookup but must not appear in the CDM.
+INSERT INTO `@metrics_project`.@metrics_dataset.report_unit_test
+SELECT
+    CAST(NULL AS STRING), FORMAT_DATETIME('%Y-%m-%d %X', CURRENT_DATETIME()),
+    'visit_detail', 'data quality', 'negative service intervals',
+    CAST(NULL AS STRING), COUNTIF(
+        unit_id = 'visit_detail.services'
+        AND visit_detail_end_datetime < visit_detail_start_datetime
+    ) = 0
+FROM `@etl_project`.@etl_dataset.visit_detail
+;
+
+-- Suppressing an invalid service must not leave a dangling preceding-detail reference.
+INSERT INTO `@metrics_project`.@metrics_dataset.report_unit_test
+SELECT
+    CAST(NULL AS STRING), FORMAT_DATETIME('%Y-%m-%d %X', CURRENT_DATETIME()),
+    'visit_detail', 'referential integrity', 'preceding_visit_detail_id',
+    CAST(NULL AS STRING), COUNTIF(prior.visit_detail_id IS NULL) = 0
+FROM `@etl_project`.@etl_dataset.visit_detail detail
+LEFT JOIN `@etl_project`.@etl_dataset.visit_detail prior
+    ON prior.visit_detail_id = detail.preceding_visit_detail_id
+WHERE detail.preceding_visit_detail_id IS NOT NULL
 ;

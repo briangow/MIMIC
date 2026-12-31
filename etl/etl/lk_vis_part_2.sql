@@ -196,11 +196,10 @@ WITH candidates AS (
         ON source_adm.subject_id = adm.subject_id
         AND source_adm.hadm_id = adm.hadm_id
         AND source_adm.trace_id = adm.trace_id
-        AND source_adm.edregtime = adm.start_datetime
     INNER JOIN @etl_project.@etl_dataset.lk_transfers_clean transfer
         ON transfer.subject_id = adm.subject_id
         AND transfer.hadm_id = adm.hadm_id
-        AND transfer.start_datetime = adm.start_datetime
+        AND transfer.start_datetime = source_adm.edregtime
         AND LOWER(TRIM(transfer.current_location)) = 'emergency department'
     WHERE adm.is_er_admission
 )
@@ -259,9 +258,16 @@ SELECT
     `@etl_project.@etl_dataset`.obf_id_str(src.trace_id, 32)    AS visit_detail_id,
     src.subject_id                                              AS subject_id,
     src.hadm_id                                                 AS hadm_id,
-    CAST(src.start_datetime AS DATE)                            AS date_id,
-    src.start_datetime                                          AS start_datetime,
-    CAST(NULL AS DATETIME)                                      AS end_datetime,  -- if null, populate with next start_datetime
+    CAST(IF(source_adm.edregtime >= src.start_datetime
+        AND source_adm.edregtime <= src.end_datetime,
+        source_adm.edregtime, src.start_datetime) AS DATE)       AS date_id,
+    IF(source_adm.edregtime >= src.start_datetime
+        AND source_adm.edregtime <= src.end_datetime,
+        source_adm.edregtime, src.start_datetime)              AS start_datetime,
+    IF(source_adm.edouttime > source_adm.edregtime
+        AND source_adm.edregtime >= src.start_datetime
+        AND source_adm.edouttime <= src.end_datetime,
+        source_adm.edouttime, CAST(NULL AS DATETIME))           AS end_datetime,
     src.admission_type                                          AS source_value,
     src.admission_type                                          AS current_location, -- find prev and next for adm and disch location
     -- 
@@ -271,6 +277,10 @@ SELECT
     src.trace_id                                                AS trace_id
 FROM 
     @etl_project.@etl_dataset.lk_admissions_clean src
+LEFT JOIN @etl_project.@etl_dataset.src_admissions source_adm
+    ON source_adm.subject_id = src.subject_id
+    AND source_adm.hadm_id = src.hadm_id
+    AND source_adm.trace_id = src.trace_id
 WHERE
     src.is_er_admission
     AND NOT EXISTS (
@@ -330,10 +340,11 @@ SELECT
     src.start_datetime                              AS start_datetime,
     COALESCE(
         src.end_datetime,
-        LEAD(src.start_datetime) OVER (
-            PARTITION BY src.subject_id, src.hadm_id, src.date_id
-            ORDER BY src.start_datetime ASC
-        ),
+        IF(src.unit_id = 'services', NULL,
+            LEAD(src.start_datetime) OVER (
+                PARTITION BY src.subject_id, src.hadm_id, src.date_id
+                ORDER BY src.start_datetime ASC
+            )),
         vis.end_datetime
     )                                               AS end_datetime,
     src.source_value                                AS source_value,
