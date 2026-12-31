@@ -26,6 +26,8 @@
     * exercises production input-event detail matching against temporary BigQuery fixtures: `bash test/ut/ut_inputevents_visit_detail_boundary.sh BILLING_PROJECT`
 * `ut_labevents_numeric_values.sh`
     * runs production lab staging, lookup, and Measurement SQL against temporary numeric-result fixtures: `bash test/ut/ut_labevents_numeric_values.sh BILLING_PROJECT`
+* `ut_outputevents_units.sh`
+    * checks output-event unit propagation into Measurement and Observation using production SQL and temporary fixtures: `bash test/ut/ut_outputevents_units.sh BILLING_PROJECT`
 * `ut_observation_period.sql`
     * checks observation-period date order and equality to the earliest recorded death date after an ETL rebuild
 * `ut_observation_period.sh`
