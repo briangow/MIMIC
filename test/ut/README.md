@@ -24,6 +24,8 @@
     * runs production reconciliation, detail interval, and CDM SQL against temporary BigQuery fixtures for ED timestamps, service end fallback, invalid intervals, source values and lineage: `bash test/ut/ut_visit_detail_reconciliation.sh BILLING_PROJECT`
 * `ut_inputevents_visit_detail_boundary.sh`
     * exercises production input-event detail matching against temporary BigQuery fixtures: `bash test/ut/ut_inputevents_visit_detail_boundary.sh BILLING_PROJECT`
+* `ut_labevents_numeric_values.sh`
+    * runs production lab staging, lookup, and Measurement SQL against temporary numeric-result fixtures: `bash test/ut/ut_labevents_numeric_values.sh BILLING_PROJECT`
 * `ut_observation_period.sql`
     * checks observation-period date order and equality to the earliest recorded death date after an ETL rebuild
 * `ut_observation_period.sh`

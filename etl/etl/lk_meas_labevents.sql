@@ -22,10 +22,7 @@
 -- src_labevents: 
 --      look closer to fields priority and specimen_id
 --      Add 'Maps to value'
--- src_labevents.value: 
---      investigate if there are formatted values with thousand separators,
---      and if we need to use more complicated parsing.
---      see @etl_project.@etl_dataset.an_labevents_full
+-- src_labevents.value:
 --      see a possibility to use 'Maps to value'
 -- custom mapping:
 --      fallback custom MIMIC lab-item mapping from combined Athena + _delta vocabulary content
@@ -78,8 +75,14 @@ SELECT
     src.hadm_id                                                 AS hadm_id,
     src.itemid                                                  AS itemid,
     src.value                                                   AS value, -- value_source_value
-    REGEXP_EXTRACT(src.value, r'^(\<=|\>=|\>|\<|=|)')           AS value_operator,
-    REGEXP_EXTRACT(src.value, r'[-]?[\d]+[.]?[\d]*')            AS value_number, -- assume "-0.34 etc"
+    REGEXP_EXTRACT(TRIM(src.value), r'^(\<=|\>=|\>|\<|=|)')     AS value_operator,
+    COALESCE(
+        src.valuenum,
+        SAFE_CAST(REGEXP_EXTRACT(
+            TRIM(src.value),
+            r'^(?:<=|>=|<|>|=)?\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+))$'
+        ) AS FLOAT64)
+    )                                                           AS value_number,
     IF(TRIM(src.valueuom) <> '', src.valueuom, NULL)            AS valueuom, -- unit_source_value,
     src.ref_range_lower                                         AS ref_range_lower,
     src.ref_range_upper                                         AS ref_range_upper,

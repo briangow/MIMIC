@@ -165,6 +165,7 @@ SELECT
     itemid                              AS itemid,
     valueuom                            AS valueuom,
     value                               AS value,
+    valuenum                            AS valuenum,
     flag                                AS flag,
     ref_range_lower                     AS ref_range_lower,
     ref_range_upper                     AS ref_range_upper,
