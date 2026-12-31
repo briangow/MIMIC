@@ -287,7 +287,7 @@ SELECT
     CAST(NULL AS INT64)                     AS operator_concept_id,
     src.value_as_number                     AS value_as_number,
     COALESCE(src.value_as_concept_id, 0)    AS value_as_concept_id,
-    CAST(NULL AS INT64)                     AS unit_concept_id,
+    src.unit_concept_id                     AS unit_concept_id,
     CAST(NULL AS INT64)                     AS range_low,
     CAST(NULL AS INT64)                     AS range_high,
     CAST(NULL AS INT64)                     AS provider_id,

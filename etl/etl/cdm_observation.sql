@@ -542,7 +542,7 @@ SELECT
     CAST(NULL AS STRING)                        AS value_as_string,
     COALESCE(src.value_as_concept_id, 0)        AS value_as_concept_id,
     CAST(NULL AS INT64)                         AS qualifier_concept_id,
-    CAST(NULL AS INT64)                         AS unit_concept_id,
+    src.unit_concept_id                         AS unit_concept_id,
     CAST(NULL AS INT64)                         AS provider_id,
     vis.visit_occurrence_id                     AS visit_occurrence_id,
     CAST(NULL AS INT64)                         AS visit_detail_id,
