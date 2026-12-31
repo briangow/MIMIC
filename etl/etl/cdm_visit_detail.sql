@@ -89,7 +89,13 @@ SELECT
         COALESCE(ld.target_concept_id, 0),
         NULL)                               AS discharged_to_concept_id,
 
-    src.preceding_visit_detail_id           AS preceding_visit_detail_id,
+    IF(EXISTS (
+        SELECT 1
+        FROM @etl_project.@etl_dataset.lk_visit_detail_prev_next prior_detail
+        WHERE prior_detail.visit_detail_id = src.preceding_visit_detail_id
+            AND prior_detail.unit_id = 'services'
+            AND prior_detail.end_datetime < prior_detail.start_datetime
+    ), NULL, src.preceding_visit_detail_id)  AS preceding_visit_detail_id,
     src.source_value                        AS visit_detail_source_value,
     COALESCE(vdc.source_concept_id, 0)      AS visit_detail_source_concept_id,
     src.admission_location                  AS admitted_from_source_value,
@@ -127,4 +133,5 @@ LEFT JOIN
 LEFT JOIN 
     @etl_project.@etl_dataset.person_date_shift_lookup ds
         ON per.person_id = ds.person_id
+WHERE NOT COALESCE(src.unit_id = 'services' AND src.end_datetime < src.start_datetime, FALSE)
 ;

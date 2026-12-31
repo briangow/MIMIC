@@ -363,7 +363,9 @@ WITH inputevents_visit_detail_match AS (
             ON vd.person_id = per.person_id
             AND vd.visit_occurrence_id = vis.visit_occurrence_id
             AND DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) >= vd.visit_detail_start_datetime
-            AND DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) <= vd.visit_detail_end_datetime
+            AND (DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) < vd.visit_detail_end_datetime
+                OR (COALESCE(vd.unit_id, '') != 'visit_detail.transfers'
+                    AND DATETIME_ADD(src.start_datetime, INTERVAL ds.offset_days DAY) = vd.visit_detail_end_datetime))
     WHERE
         src.target_domain_id = 'Observation'
 )

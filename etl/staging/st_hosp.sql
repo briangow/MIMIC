@@ -54,10 +54,10 @@ SELECT
     discharge_location                  AS discharge_location,
     race                                AS ethnicity, -- MIMIC IV 2.0 change, field race replaced field ethnicity
     edregtime                           AS edregtime,
+    edouttime                           AS edouttime,
     insurance                           AS insurance,
     marital_status                      AS marital_status,
     language                            AS language,
-    -- edouttime
     -- hospital_expire_flag
     --
     'admissions'                        AS load_table_id,
